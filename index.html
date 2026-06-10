@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEBULA STRIKE</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Error overlay — must run before any other scripts
+    window.onerror = function(msg, src, line, col, err) {
+      var pre = document.getElementById('errlog');
+      if (!pre) {
+        pre = document.createElement('pre');
+        pre.id = 'errlog';
+        pre.style.cssText = 'position:fixed;top:0;left:0;z-index:9999;background:#000;color:#f00;font:12px monospace;padding:8px;max-width:100vw;max-height:50vh;overflow:auto;white-space:pre-wrap;';
+        document.body.appendChild(pre);
+      }
+      pre.style.display = 'block';
+      pre.textContent += '[ERROR] ' + msg + '\n  at ' + src + ':' + line + ':' + col + '\n' + (err && err.stack ? err.stack : '') + '\n\n';
+      return false;
+    };
+    window.addEventListener('unhandledrejection', function(e) {
+      window.onerror('Unhandled promise rejection: ' + (e.reason && e.reason.message ? e.reason.message : e.reason), '', 0, 0, e.reason);
+    });
+  </script>
+</head>
+<body>
+  <pre id="errlog" style="display:none;position:fixed;top:0;left:0;z-index:9999;background:#000;color:#f00;font:12px monospace;padding:8px;max-width:100vw;max-height:50vh;overflow:auto;white-space:pre-wrap;"></pre>
+  <div id="game-wrapper">
+    <canvas id="game" width="960" height="540"></canvas>
+  </div>
+
+  <script src="js/assets.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/enemies.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NEBULA STRIKE — screenshot harness</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script>
+    window.onerror = function(msg, src, line, col, err) {
+      var pre = document.getElementById('errlog');
+      pre.style.display = 'block';
+      pre.textContent += '[ERROR] ' + msg + ' at ' + src + ':' + line + '\n' + (err && err.stack || '') + '\n';
+      return false;
+    };
+  </script>
+</head>
+<body>
+  <pre id="errlog" style="display:none;position:fixed;top:0;left:0;z-index:9999;background:#000;color:#f00;font:12px monospace;padding:8px;white-space:pre-wrap;"></pre>
+  <div id="game-wrapper">
+    <canvas id="game" width="960" height="540"></canvas>
+  </div>
+
+  <script>
+    // Headless Chrome under --virtual-time-budget doesn't deliver rAF frames;
+    // drive the loop with virtual-time setTimeout instead.
+    window.requestAnimationFrame = function (cb) {
+      return setTimeout(function () { cb(performance.now()); }, 16);
+    };
+    window.cancelAnimationFrame = clearTimeout;
+  </script>
+  <script src="../js/assets.js"></script>
+  <script src="../js/audio.js"></script>
+  <script src="../js/effects.js"></script>
+  <script src="../js/player.js"></script>
+  <script src="../js/enemies.js"></script>
+  <script src="../js/levels.js"></script>
+  <script src="../js/engine.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+  // Demo driver: auto-plays the game for headless screenshots.
+  // Hash flags: #fastboss = rapidly drain boss1 hp so we reach level 2.
+  (function () {
+    var fastboss = location.hash.indexOf('fastboss') !== -1;
+    function kd(key) { document.dispatchEvent(new KeyboardEvent('keydown', { key: key })); }
+    function ku(key) { document.dispatchEvent(new KeyboardEvent('keyup',   { key: key })); }
+
+    window.addEventListener('load', function () {
+      setTimeout(function () { kd('Enter'); setTimeout(function(){ ku('Enter'); }, 100); }, 500);
+
+      var dbg = document.createElement('div');
+      dbg.id = 'dbg';
+      dbg.style.display = 'none';
+      document.body.appendChild(dbg);
+
+      var t0 = null, gavePowerups = false;
+      setInterval(function () {
+        var g = window._game;
+        if (!g) { dbg.textContent = 'no game'; return; }
+        dbg.textContent = 'state=' + g.state + ' time=' + (g.time && g.time.toFixed ? g.time.toFixed(1) : g.time) +
+          ' level=' + g.level + ' enemies=' + (g.enemies && g.enemies.length) +
+          ' rawEnter=' + g.input._rawEnter;
+        if (g.state === 'interlude' || g.state === 'gameover' || g.state === 'victory') {
+          kd('Enter'); setTimeout(function(){ ku('Enter'); }, 80);
+        }
+        if (g.state !== 'playing' || !g.player || g.player.dead) return;
+        if (t0 === null) t0 = 0;
+        t0 += 0.05;
+        // weave vertically, stay alive
+        g.player.y = 270 + Math.sin(t0 * 0.9) * 170;
+        g.player.x = 140 + Math.sin(t0 * 0.37) * 60;
+        g.player.invuln = Math.max(g.player.invuln || 0, 0.5);
+        g.player.lives = 3;
+        if (!gavePowerups && g.time > 6) {
+          gavePowerups = true;
+          ['S','L','M','D','H'].forEach(function (l) { g.player.applyPowerup(l, g); });
+        }
+        if (fastboss && g.boss && g.level === 1) g.boss.hp -= 25;
+      }, 50);
+
+      // tap fire rapidly (hold would charge the beam instead)
+      setInterval(function () { kd(' '); setTimeout(function () { ku(' '); }, 90); }, 230);
+      // occasionally charge + release a beam for flashy shots
+      setInterval(function () { kd(' '); setTimeout(function () { ku(' '); }, 1400); }, 7000);
+    });
+  })();
+  </script>
+</body>
+</html>
